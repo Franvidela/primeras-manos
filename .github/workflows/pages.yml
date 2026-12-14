@@ -1,0 +1,51 @@
+name: Publicar Primeras Manos (GitHub Pages)
+
+# Publica la app en GitHub Pages. Requiere activar Pages con origen
+# "GitHub Actions" en Settings > Pages del repositorio.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, master]
+    paths:
+      - "index.html"
+      - "styles.css"
+      - "app.js"
+      - "data.js"
+      - "img/**"
+      - "icons/**"
+      - "manifest.webmanifest"
+      - "sw.js"
+      - "scripts/build_site.mjs"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Armar el sitio
+        run: node scripts/build_site.mjs
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
